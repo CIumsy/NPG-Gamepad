@@ -11,10 +11,9 @@ import math
 from PySide6.QtWidgets import QWidget
 from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import (
-    QPainter, QColor, QPen, QPainterPath, QPolygonF
+    QPainter, QColor, QPen, QPainterPath
 )
 from PySide6.QtSvg import QSvgRenderer
-import os
 
 
 class ControllerViewer(QWidget):

@@ -364,7 +364,7 @@ class Overlay(QWidget):
         hi = np.stack(hi_list, axis=1)
 
         dpr, lanes, _, lane_px = self._geometry()
-        window_s, scale, _, _, _, thickness = self._frame
+        _, scale, _, _, _, thickness = self._frame
         half = lane_px / 2 - 2 * dpr
         k = np.array([half * scale / BASE_RANGE.get(nm, 500.0) for nm in self._names],
                      dtype=np.float32)[:, None]
@@ -430,7 +430,7 @@ class Overlay(QWidget):
         sep_alpha = int(25 * opacity_pct / 100)
         plot_x0 = self._plot_x0()
         label_x = (w - PAD - LABEL_W + 10) if self._labels_right() else PAD + 4
-        for lane, (title, name) in enumerate(zip(self._titles(), self._names)):
+        for lane, title in enumerate(self._titles()):
             y0 = PAD + lane * lane_h
             p.setPen(CHANNEL_COLORS[self._active[lane]])
             p.drawText(QRectF(label_x, y0, LABEL_W - 8, lane_h), Qt.AlignVCenter | Qt.AlignLeft, title)

@@ -21,7 +21,6 @@ from bleak import BleakClient, BleakScanner
 from bleak.backends.device import BLEDevice
 
 from npg_protocol import (
-    SERVICE_UUID,
     DATA_CHAR_UUID,
     CONTROL_CHAR_UUID,
     BATTERY_CHAR_UUID,

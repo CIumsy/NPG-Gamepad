@@ -3,8 +3,6 @@ IMU calibration dialog: guides the user through the tilt poses and shows a
 live analog stick dial. After calibration the dial shows the real stick output.
 """
 
-import math
-
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QWidget
 from PySide6.QtCore import Qt, QTimer, QPointF, QRectF
 from PySide6.QtGui import QPainter, QColor, QPen, QPolygonF
