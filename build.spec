@@ -31,7 +31,6 @@ a = Analysis(
     binaries=vgamepad_dlls,
     datas=[
         ('NPG-Controller.ui', '.'),
-        ('Controller-Keybinds.ui', '.'),
         ('icons', 'icons'),
         (str(vigem_installer), '.'),
     ],
