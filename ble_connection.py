@@ -67,6 +67,7 @@ class NPGConnection:
         self._data_callback = None
         self._battery_callback = None
         self._imu_callback = None
+        self._disconnect_callback = None
 
     # Scanning
 
@@ -108,7 +109,8 @@ class NPGConnection:
         self.device = npg_device
         print(f"Connecting to {npg_device.name} ({npg_device.address})...")
 
-        self.client = BleakClient(npg_device.address, timeout=20.0)
+        self.client = BleakClient(npg_device.address, timeout=20.0,
+                                  disconnected_callback=self._on_client_disconnected)
         await self.client.connect()
 
         if not self.client.is_connected:
@@ -174,6 +176,15 @@ class NPGConnection:
         callback(samples: list[tuple])   # (counter, ax, ay, az, gx, gy, gz) raw
         """
         self._imu_callback = callback
+
+    def on_disconnect(self, callback) -> None:
+        """
+        Register a callback for when the BLE link closes, including when the
+        device drops it (powered off, out of range, low battery).
+
+        callback()
+        """
+        self._disconnect_callback = callback
 
     # Streaming
 
@@ -254,6 +265,11 @@ class NPGConnection:
         """Handle incoming battery notifications from BATTERY_CHAR_UUID."""
         if len(data) >= 1 and self._battery_callback:
             self._battery_callback(data[0])
+
+    def _on_client_disconnected(self, _client) -> None:
+        """Bleak: the link closed."""
+        if self._disconnect_callback:
+            self._disconnect_callback()
 
     def _on_imu_notification(self, _sender, data: bytearray) -> None:
         """Handle incoming IMU notifications from IMU_CHAR_UUID."""

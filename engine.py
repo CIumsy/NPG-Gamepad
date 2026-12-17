@@ -27,6 +27,7 @@ from overlay_shm import FILTER_CODES
 STALE_S = 0.050          # packets older than this (time spent inside the app) don't drive outputs
 IDLE_EVAL_S = 0.050      # re-evaluate if no packet for this long (releases timed presses, etc.)
 FLASH_S = 0.500          # press length for double/triple blink and double jaw clench
+DATA_TIMEOUT_S = 0.250   # no packet for this long (link stalled/dropping): release that stream's keys
 
 # Fixed signal rows: (bar name, combo name) in mapping order
 FIXED_ROWS = [
@@ -103,6 +104,8 @@ class SignalEngine:
         self._signal_keys = {}
         self._last_counter = None
         self._last_eval = 0.0
+        self._last_data = 0.0                  # arrival time of the latest data packet
+        self._last_imu = 0.0                   # arrival time of the latest IMU packet
 
         self._pad = None
         self._pad_lock = threading.Lock()
@@ -195,6 +198,14 @@ class SignalEngine:
         """No packet for a while: keep outputs current (timed presses, timeouts)."""
         if not self.cfg.connected:
             return
+        if now - self._last_data > DATA_TIMEOUT_S:
+            # Data stopped: don't keep pressing keys from the last values received
+            self._last_eval = now
+            if any(self.key_values.values()):
+                self._flash.clear()
+                self._signal_keys = {}
+                self._send()
+            return
         if now - self._last_eval >= IDLE_EVAL_S - 1e-4:
             self._evaluate(now)
         elif self._flash and min(self._flash.values()) <= now:
@@ -205,6 +216,7 @@ class SignalEngine:
         cfg = self.cfg
         if not cfg.connected:
             return
+        self._last_data = t_arrival
         self._check_counters(samples)
 
         limit = min(num_channels, MAX_CHANNELS)
@@ -242,6 +254,7 @@ class SignalEngine:
 
     def _handle_imu(self, samples, t_arrival):
         self.imu.process(samples)            # always: orientation needs every sample
+        self._last_imu = t_arrival
         if (self.cfg.connected and self._imu_keys()
                 and time.perf_counter() - t_arrival <= STALE_S):
             self._send()
@@ -403,6 +416,8 @@ class SignalEngine:
         cfg = self.cfg
         if cfg.mode != MODE_DS4 or cfg.imu_prefix is None or not self.imu.calibrated:
             return {}
+        if time.perf_counter() - self._last_imu > DATA_TIMEOUT_S:
+            return {}                        # IMU stream stopped: centre the stick
         x, y = self.imu.stick
         p = cfg.imu_prefix
         return {f"{p} Right": max(0.0, x), f"{p} Left": max(0.0, -x),

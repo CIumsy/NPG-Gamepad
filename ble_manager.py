@@ -63,7 +63,8 @@ class BLEManager(QObject):
 
     async def _connect(self, npg_device):
         try:
-            self._conn = NPGConnection()
+            conn = self._conn = NPGConnection()
+            conn.on_disconnect(lambda: self._on_link_lost(conn))
             await self._conn.connect(npg_device)
             sink = self._sink
             if sink is not None:
@@ -81,10 +82,18 @@ class BLEManager(QObject):
             self.error.emit(f"Connection failed: {e}")
 
     async def _disconnect(self):
+        # Cleared first, so _on_link_lost knows this disconnect was requested
+        conn, self._conn = self._conn, None
         try:
-            if self._conn:
-                await self._conn.disconnect()
-                self._conn = None
+            if conn:
+                await conn.disconnect()
             self.device_disconnected.emit()
         except Exception as e:
             self.error.emit(f"Disconnect error: {e}")
+
+    def _on_link_lost(self, conn):
+        """BLE thread: a link closed. Only report it if it was still the current
+        connection, i.e. the device dropped it rather than us disconnecting."""
+        if conn is self._conn:
+            self._conn = None
+            self.device_disconnected.emit()
